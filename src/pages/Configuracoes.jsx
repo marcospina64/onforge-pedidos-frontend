@@ -12,6 +12,9 @@ export default function Configuracoes() {
   const [mensagem, setMensagem] = useState('')
   const [erro, setErro] = useState('')
   const [olist, setOlist] = useState(null)
+  const [vendasBloqueadas, setVendasBloqueadas] = useState(false)
+  const [alterandoVendas, setAlterandoVendas] = useState(false)
+  const [erroVendas, setErroVendas] = useState('')
 
   useEffect(() => {
     carregar()
@@ -23,6 +26,7 @@ export default function Configuracoes() {
       setDiaPagamento(res.data.comissao_dia_pagamento ?? '10')
       setDiasUteisCorte(res.data.comissao_dias_uteis_corte ?? '2')
       setPrazoEntrega(res.data.prazo_entrega_dias_uteis ?? '20')
+      setVendasBloqueadas(res.data.vendas_bloqueadas === 'true')
       const status = await api.get('/integracoes/olist/status')
       setOlist(status.data)
     } finally {
@@ -40,6 +44,25 @@ export default function Configuracoes() {
       setMensagem('Autorize o acesso na aba que abriu e depois recarregue esta página.')
     } catch (err) {
       setErro(err.response?.data?.error || 'Erro ao iniciar a conexão com a Olist')
+    }
+  }
+
+  // Grava na hora, separado do botão Salvar, para o bloqueio valer imediatamente.
+  const alternarVendas = async () => {
+    const bloquear = !vendasBloqueadas
+    const pergunta = bloquear
+      ? 'Bloquear "Novo Pedido"? Vendedores não poderão criar, duplicar nem salvar pedidos.'
+      : 'Liberar as vendas?'
+    if (!window.confirm(pergunta)) return
+    setErroVendas('')
+    setAlterandoVendas(true)
+    try {
+      const res = await api.patch('/configuracoes', { vendas_bloqueadas: bloquear })
+      setVendasBloqueadas(res.data.vendas_bloqueadas === 'true')
+    } catch (err) {
+      setErroVendas(err.response?.data?.error || 'Erro ao alterar o bloqueio de vendas')
+    } finally {
+      setAlterandoVendas(false)
     }
   }
 
@@ -70,6 +93,23 @@ export default function Configuracoes() {
         ← Voltar ao Menu
       </button>
       <h1 className="text-3xl font-bold mb-6 font-display">Configurações</h1>
+
+      <div className="bg-white rounded-lg shadow p-6 mb-6">
+        <h2 className="text-lg font-bold font-display mb-1">Bloquear "Novo Pedido"</h2>
+        <p className="text-xs text-onforge-black/50 mb-4">
+          Para manutenção da tabela de produtos e preços. Quem não é Admin não consegue criar, duplicar nem salvar pedidos.
+        </p>
+        {erroVendas && <div className="p-3 mb-3 bg-red-50 border border-red-200 text-red-700 rounded text-sm">{erroVendas}</div>}
+        <p className={`text-sm mb-3 ${vendasBloqueadas ? 'text-red-600 font-semibold' : 'text-green-700'}`}>
+          {vendasBloqueadas ? '⛔ Vendas interrompidas' : '✓ Vendas liberadas'}
+        </p>
+        <button
+          type="button" onClick={alternarVendas} disabled={alterandoVendas}
+          className="bg-onforge-black text-white px-4 py-2 rounded-md hover:bg-black/80 text-sm disabled:bg-onforge-gray"
+        >
+          {alterandoVendas ? 'Aguarde...' : vendasBloqueadas ? 'Liberar vendas' : 'Bloquear vendas'}
+        </button>
+      </div>
 
       <button
         type="button"

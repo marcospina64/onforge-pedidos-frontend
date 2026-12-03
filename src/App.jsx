@@ -1,6 +1,7 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import ProtectedRoute from './components/ProtectedRoute'
+import VendasLiberadas from './components/VendasLiberadas'
 import LoginPage from './pages/LoginPage'
 import Home from './pages/Home'
 import Usuarios from './pages/Usuarios'
@@ -105,7 +106,9 @@ function App() {
             path="/pedidos/novo"
             element={
               <ProtectedRoute allow={VENDAS}>
-                <NovoPedido />
+                <VendasLiberadas>
+                  <NovoPedido />
+                </VendasLiberadas>
               </ProtectedRoute>
             }
           />
